@@ -3,12 +3,35 @@
 }
 
 :root {
+  /* Colors */
   --color-background: #fff1ef;
+  --color-surface: #ffffff;
   --color-text: #382b2b;
   --color-primary: #e5484d;
   --color-muted: #806b6b;
+  --color-border: #e5c9c7;
+  --color-success: #27834b;
+
+  /* Spacing */
+  --space-small: 8px;
+  --space-medium: 16px;
+  --space-large: 24px;
+  --space-extra-large: 40px;
+
+  /* Border radius */
+  --radius-small: 9px;
+  --radius-medium: 10px;
+  --radius-large: 14px;
+
+  /* Typography */
+  --font-small: 14px;
+  --font-normal: 16px;
+  --font-large: 17px;
+  --font-heading: 24px;
+  --font-title: 32px;
 }
 
+/* Base */
 body {
   margin: 0;
   font-family: sans-serif;
@@ -17,16 +40,123 @@ body {
 }
 
 main {
-  padding: 24px;
+  padding: var(--space-large);
   text-align: center;
 }
 
 h1 {
-  font-size: 32px;
-  color: var(--color-text);
+  font-size: var(--font-title);
+  color: var(--color-primary);
 }
 
 p {
-  font-size: 16px;
+  font-size: var(--font-normal);
+  color: var(--color-muted);
+}
+
+/* Header */
+header {
+  margin-bottom: var(--space-extra-large);
+}
+
+header h1 {
+  margin-bottom: var(--space-small);
+}
+
+/* Home screen */
+#home {
+  text-align: left;
+}
+
+#home h2,
+#exercise-screen h2 {
+  font-size: var(--font-heading);
+  margin-bottom: var(--space-small);
+}
+
+#home > p {
+  margin-bottom: var(--space-large);
+}
+
+.home-sections {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-medium);
+}
+
+.home-sections button {
+  min-height: 110px;
+  padding: 20px;
+  border: none;
+  border-radius: var(--radius-large);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  font-size: var(--font-large);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Exercise screen */
+#exercise-screen {
+  text-align: left;
+}
+
+#exercise-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: var(--space-large);
+}
+
+#exercise-form label {
+  font-size: 15px;
+  font-weight: 600;
   color: var(--color-text);
+}
+
+#exercise-form input,
+#exercise-form select,
+#exercise-form textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-normal);
+}
+
+#exercise-form textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+#exercise-form button {
+  margin-top: 12px;
+  padding: 15px;
+  border: none;
+  border-radius: var(--radius-medium);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  font-size: var(--font-normal);
+  font-weight: 600;
+}
+
+/* Buttons */
+#back-home {
+  margin-top: 20px;
+  padding: 12px 18px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-small);
+  background-color: transparent;
+  color: var(--color-primary);
+  font-size: 15px;
+}
+
+/* Feedback */
+#exercise-status {
+  color: var(--color-success);
+  font-size: var(--font-small);
+  font-weight: 600;
+  text-align: center;
 }
