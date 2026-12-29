@@ -1,0 +1,32 @@
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --color-background: #fff1ef;
+  --color-text: #382b2b;
+  --color-primary: #e5484d;
+  --color-muted: #806b6b;
+}
+
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background-color: var(--color-background);
+  color: var(--color-text);
+}
+
+main {
+  padding: 24px;
+  text-align: center;
+}
+
+h1 {
+  font-size: 32px;
+  color: var(--color-text);
+}
+
+p {
+  font-size: 16px;
+  color: var(--color-text);
+}
