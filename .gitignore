@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Vite production build
+dist/
+
+# Capacitor generated Android build files
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+
+# Android signing keys
+*.jks
+*.keystore

@@ -96,19 +96,22 @@ header h1 {
   cursor: pointer;
 }
 
-/* Exercise screen */
-#exercise-screen {
+/* Exercise and Food screens */
+#exercise-screen,
+#food-screen {
   text-align: left;
 }
 
-#exercise-form {
+#exercise-form,
+#food-form {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin-top: var(--space-large);
 }
 
-#exercise-form label {
+#exercise-form label,
+#food-form label {
   font-size: 15px;
   font-weight: 600;
   color: var(--color-text);
@@ -116,7 +119,10 @@ header h1 {
 
 #exercise-form input,
 #exercise-form select,
-#exercise-form textarea {
+#exercise-form textarea,
+#food-form input,
+#food-form select,
+#food-form textarea {
   width: 100%;
   padding: 13px;
   border: 1px solid var(--color-border);
@@ -126,12 +132,14 @@ header h1 {
   font-size: var(--font-normal);
 }
 
-#exercise-form textarea {
+#exercise-form textarea,
+#food-form textarea {
   min-height: 100px;
   resize: vertical;
 }
 
-#exercise-form button {
+#exercise-form button,
+#food-form button {
   margin-top: 12px;
   padding: 15px;
   border: none;
@@ -142,15 +150,46 @@ header h1 {
   font-weight: 600;
 }
 
-/* Buttons */
-#back-home {
-  margin-top: 20px;
-  padding: 12px 18px;
-  border: 1px solid var(--color-primary);
+/* History entries */
+.history-entry {
+  padding: 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background-color: var(--color-surface);
+}
+
+.history-entry h4 {
+  margin: 0 0 8px;
+  color: var(--color-text);
+  font-size: var(--font-normal);
+}
+
+.history-entry p {
+  margin: 6px 0;
+  color: var(--color-text);
+  font-size: var(--font-small);
+}
+
+/* History action buttons */
+.history-entry button {
+  padding: 9px 14px;
+  margin: 8px 6px 0 0;
+  border: none;
   border-radius: var(--radius-small);
-  background-color: transparent;
-  color: var(--color-primary);
-  font-size: 15px;
+  font-size: var(--font-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.history-entry button:first-of-type {
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.history-entry button:last-of-type {
+  background-color: var(--color-border);
+  color: var(--color-text);
 }
 
 /* Feedback */
@@ -159,4 +198,111 @@ header h1 {
   font-size: var(--font-small);
   font-weight: 600;
   text-align: center;
+}
+
+/* Buttons */
+.back-button {
+  width: 100%;
+  margin-top: 12px;
+  padding: 15px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-normal);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#food-form button {
+  cursor: pointer;
+}
+
+#cancel-edit {
+  padding: 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-normal);
+  font-weight: 600;
+}
+
+#about {
+  display: block;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+#about-screen {
+  text-align: left;
+}
+
+#about-screen h2 {
+  margin-bottom: var(--space-large);
+  font-size: var(--font-heading);
+}
+
+#about-screen h3 {
+  margin-top: var(--space-large);
+  margin-bottom: var(--space-small);
+  font-size: var(--font-large);
+  color: var(--color-text);
+}
+
+#about-screen p {
+  margin: 10px 0;
+  line-height: 1.6;
+  font-size: var(--font-small);
+}
+
+#about-screen a {
+  color: var(--color-primary);
+  text-decoration: none;
+  font-size: var(--font-small);
+  font-weight: 600;
+}
+
+#about-screen a:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+#check-updates {
+  width: 100%;
+  margin-top: 12px;
+  padding: 15px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-normal);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#check-updates:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#update-status {
+  margin-top: 10px;
+  font-size: var(--font-small);
+  color: var(--color-text);
+}
+
+#update-status a {
+  display: block;
+  margin-top: 8px;
+  color: var(--color-primary);
+  text-decoration: underline;
 }

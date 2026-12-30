@@ -1,5 +1,5 @@
 {
   "appId": "io.github.habitant5830.tend",
   "appName": "Tend",
-  "webDir": "www"
+  "webDir": "dist"
 }

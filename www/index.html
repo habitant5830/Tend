@@ -11,65 +11,194 @@
     <main>
       <header>
         <h1>Tend</h1>
-        <p>A little care, every day.</p>
+        <p>The shape of habits.</p>
       </header>
+      <div id="app-screens">
+        <header id="app-header" hidden>
+          <button type="button" id="universal-back" class="back-button">
+            Back
+          </button>
+        </header>
+        <section id="home">
+          <button type="button" id="about" aria-label="About Tend">ⓘ</button>
+          <h2>Dashboard</h2>
+          <p>Yesterday is gone. Today remains.</p>
 
-      <section id="home">
-        <h2>Today</h2>
-        <p>Take a moment for yourself.</p>
+          <div class="home-sections">
+            <button id="exercise">Exercise</button>
+            <button id="food">Food</button>
+            <button id="symptoms">Symptoms</button>
+            <button id="notes">Daily Notes</button>
+          </div>
+        </section>
 
-        <div class="home-sections">
-          <button id="exercise">Exercise</button>
-          <button id="food">Food</button>
-          <button id="symptoms">Symptoms</button>
-          <button id="notes">Daily Notes</button>
-        </div>
-      </section>
+        <section id="exercise-screen" hidden>
+          <h2>Exercise</h2>
+          <p>Record your physical activity.</p>
 
-      <section id="exercise-screen" hidden>
-        <h2>Exercise</h2>
-        <p>Record your physical activity.</p>
+          <form id="exercise-form">
+            <label for="exercise-name">Exercise name</label>
+            <input
+              type="text"
+              id="exercise-name"
+              placeholder="e.g. Walking"
+              required
+            />
 
-        <form id="exercise-form">
-          <label for="exercise-name">Exercise name</label>
-          <input
-            type="text"
-            id="exercise-name"
-            placeholder="e.g. Walking"
-            required
-          />
+            <label for="exercise-duration">Duration (minutes)</label>
+            <input
+              type="number"
+              id="exercise-duration"
+              min="1"
+              placeholder="e.g. 30"
+              required
+            />
 
-          <label for="exercise-duration">Duration (minutes)</label>
-          <input
-            type="number"
-            id="exercise-duration"
-            min="1"
-            placeholder="e.g. 30"
-            required
-          />
+            <label for="exercise-intensity">Intensity</label>
+            <select id="exercise-intensity" required>
+              <option value="">Choose intensity</option>
+              <option value="light">Light</option>
+              <option value="moderate">Moderate</option>
+              <option value="vigorous">Vigorous</option>
+            </select>
 
-          <label for="exercise-intensity">Intensity</label>
-          <select id="exercise-intensity" required>
-            <option value="">Choose intensity</option>
-            <option value="light">Light</option>
-            <option value="moderate">Moderate</option>
-            <option value="vigorous">Vigorous</option>
-          </select>
+            <label for="exercise-notes">Notes (optional)</label>
+            <textarea
+              id="exercise-notes"
+              placeholder="How did the exercise feel?"
+            ></textarea>
 
-          <label for="exercise-notes">Notes (optional)</label>
-          <textarea
-            id="exercise-notes"
-            placeholder="How did the exercise feel?"
-          ></textarea>
+            <button type="submit">Save Exercise</button>
 
-          <button type="submit">Save Exercise</button>
-          <p id="exercise-status" role="status" aria-live="polite"></p>
-        </form>
+            <button type="button" id="cancel-edit" hidden>Cancel Edit</button>
 
-        <button id="back-home">Back</button>
-      </section>
+            <p id="exercise-status" role="status" aria-live="polite"></p>
+          </form>
+
+          <section id="exercise-history">
+            <h3>Exercise History</h3>
+
+            <div id="exercise-list">
+              <p>No exercises recorded yet.</p>
+            </div>
+          </section>
+        </section>
+
+        <section id="food-screen" hidden>
+          <h2>Food</h2>
+          <p>Keep track of what you eat.</p>
+
+          <form id="food-form">
+            <label for="food-description">What did you eat?</label>
+            <input
+              type="text"
+              id="food-description"
+              placeholder="e.g. Rice and vegetables"
+              required
+            />
+
+            <label for="food-category">Meal category</label>
+            <select id="food-category" required>
+              <option value="">Choose occasion</option>
+              <option value="breakfast">Breakfast</option>
+              <option value="lunch">Lunch</option>
+              <option value="dinner">Dinner</option>
+              <option value="snack">Snack</option>
+              <option value="extra-meal">Extra meal</option>
+              <option value="second-serving">Second helping</option>
+              <option value="other">Other</option>
+              <option value="custom">Custom</option>
+            </select>
+
+            <label for="food-custom-occasion" id="food-custom-label" hidden>
+              Custom occasion
+            </label>
+
+            <input
+              type="text"
+              id="food-custom-occasion"
+              placeholder="e.g. Late-night meal"
+              hidden
+            />
+
+            <label for="food-notes">Notes (optional)</label>
+            <textarea
+              id="food-notes"
+              placeholder="Anything worth remembering?"
+            ></textarea>
+
+            <label for="food-quantity">Quantity</label>
+            <input
+              type="text"
+              id="food-quantity"
+              placeholder="e.g. 2 ladles of rice, 1 bowl of curry"
+              required
+            />
+            <label for="food-time">Time</label>
+            <input type="time" id="food-time" required />
+
+            <button type="submit">Save Food</button>
+
+            <button type="button" id="cancel-food-edit" hidden>
+              Cancel Edit
+            </button>
+
+            <p id="food-status" role="status" aria-live="polite"></p>
+          </form>
+
+          <section id="food-history">
+            <h3>Food History</h3>
+            <div id="food-list">
+              <p>No food records yet.</p>
+            </div>
+          </section>
+        </section>
+
+        <section id="about-screen" hidden>
+          <h2>About Tend</h2>
+
+          <h3>Tend</h3>
+          <p>Track yourself through your habits.</p>
+
+          <p>A simple, private and offline-first personal health tracker.</p>
+
+          <p>Version 0.1.0</p>
+
+          <button type="button" id="check-updates">Check for updates</button>
+
+          <p id="update-status" aria-live="polite"></p>
+
+          <h3>Privacy</h3>
+
+          <p>
+            Your personal records stay on your device. Tend does not use
+            accounts, advertisements, analytics, tracking or cloud storage.
+          </p>
+
+          <p>Your data belongs to you.</p>
+
+          <h3>Open Source</h3>
+
+          <p>
+            Tend is free and open-source software, released under the GNU
+            General Public License version 3 or later (GPL-3.0-or-later).
+          </p>
+
+          <p>Copyright &copy; 2026 Thal</p>
+
+          <p>
+            <a
+              href="https://github.com/habitant5830/Tend"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View source code on GitHub
+            </a>
+          </p>
+        </section>
+      </div>
     </main>
 
-    <script src="js/app.js"></script>
+    <script type="module" src="js/app.js"></script>
   </body>
 </html>

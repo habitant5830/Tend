@@ -1,4 +1,7 @@
+npm run build
 npx cap sync android
+
 cd android && ./gradlew assembleDebug
-cd ~/Documents/Projects/Tend
+
+cd ..
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk

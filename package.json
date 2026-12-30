@@ -4,7 +4,9 @@
   "description": "An offline personal health and lifestyle tracker app.",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "keywords": [],
   "author": "habitant5830",
@@ -12,9 +14,11 @@
   "type": "commonjs",
   "dependencies": {
     "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.2.1"
+    "@capacitor/cli": "^9.2.1",
+    "vite": "^8.4.6"
   }
 }

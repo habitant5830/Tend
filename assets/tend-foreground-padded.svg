@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="432"
+     height="432"
+     viewBox="0 0 432 432">
+  <image
+    xlink:href="tend-foreground.png"
+    x="61"
+    y="61"
+    width="310"
+    height="310"/>
+</svg>
