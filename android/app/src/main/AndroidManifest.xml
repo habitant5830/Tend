@@ -35,7 +35,96 @@
         </provider>
     </application>
 
+    <queries>
+        <!-- YouTube -->
+        <package android:name="com.google.android.youtube" />
+        <package android:name="org.schabi.newpipe" />
+        <package android:name="com.github.libretube" />
+        <package android:name="free.rm.skytube.oss" />
+        <package android:name="free.rm.skytube.legacy.oss" />
+        <package android:name="InfinityLoop1309.NewPipeEnhanced" />
+
+        <!-- Social media -->
+        <package android:name="com.instagram.android" />
+        <package android:name="com.facebook.katana" />
+        <package android:name="com.reddit.frontpage" />
+
+        <!-- Telegram clients -->
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.thunderdog.challegram" />
+        <package android:name="org.forkgram.messenger" />
+        <package android:name="org.forkgram.classic" />
+        <package android:name="org.forkclient.messenger" />
+        <package android:name="org.forkclient.messenger.beta" />
+        <package android:name="tw.nekomimi.nekogram" />
+        <package android:name="tw.nekomimi.nekogram.beta" />
+        <package android:name="it.belloworld.mercurygram" />
+        <package android:name="it.belloworld.mercurygram.beta" />
+        <package android:name="com.iMe.android" />
+        <package android:name="org.telegram.plus" />
+        <package android:name="it.octogram.android" />
+        <package android:name="app.nicegram" />
+
+        <!-- Discord -->
+        <package android:name="com.discord" />
+
+        <!-- Matrix -->
+        <package android:name="im.vector.app" />
+        <package android:name="io.element.android.x" />
+        <package android:name="chat.fluffy.fluffychat" />
+        <package android:name="org.mlm.mages" />
+        <package android:name="app.kite" />
+        <package android:name="im.voyage.app" />
+        <package android:name="chat.schildi.android" />
+        <package android:name="chat.schildi.revenge" />
+        <package android:name="de.spiritcroc.riotx" />
+
+        <!-- YouTube Music -->
+        <package android:name="com.zionhuang.music" />
+        <package android:name="net.m4j.ViMusic" />
+        <package android:name="com.maxrave.simpmusic" />
+        <package android:name="com.metrolist.music" />
+
+        <!-- Spotify -->
+        <package android:name="com.spotify.music" />
+        <package android:name="oss.krtirtho.spotube" />
+
+        <package android:name="com.instagram.barcelona" />
+        <package android:name="com.whatsapp" />
+        <package android:name="org.thoughtcrime.securesms" />
+        <package android:name="com.zhiliaoapp.musically" />
+        <package android:name="com.zhiliaoapp.musically.go" />
+        <package android:name="com.snapchat.android" />
+        
+        <!-- Twitch and Netflix -->
+        <package android:name="tv.twitch.android.app" />
+        <package android:name="com.netflix.mediaclient" />
+
+        <!-- AI platforms -->
+        <package android:name="com.openai.chatgpt" />
+        <package android:name="com.google.android.apps.bard" />
+        <package android:name="com.anthropic.claude" />
+        <package android:name="com.microsoft.office.officehubrow" />
+        <package android:name="com.microsoft.copilot" />
+        <package android:name="ai.perplexity.app.android" />
+
+        <!-- X -->
+        <package android:name="com.twitter.android" />
+
+        <!-- Bluesky -->
+        <package android:name="xyz.blueskyweb.app" />
+
+        <!-- Mastodon clients -->
+        <package android:name="org.joinmastodon.android" />
+        <package android:name="com.keylesspalace.tusky" />
+        <package android:name="app.fedilab.android" />
+        <package android:name="fr.gouv.etalab.mastodon" />
+        <package android:name="app.pachli" />
+        <package android:name="org.joinmastodon.android.moshinda" />
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
 </manifest>
