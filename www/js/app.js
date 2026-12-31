@@ -52,6 +52,8 @@ const openWeeklyReflectionButton = document.getElementById(
   "open-weekly-reflection",
 );
 const wellbeingHistoryList = document.getElementById("wellbeing-history-list");
+const exerciseDate = document.getElementById("exercise-date");
+const foodDateInput = document.getElementById("food-date");
 
 // Platform supported applications
 const platformApps = {
@@ -147,6 +149,9 @@ const platformApps = {
     "org.joinmastodon.android.moshinda",
   ],
 };
+
+exerciseDate.value = new Date().toLocaleDateString("en-CA");
+foodDateInput.value = new Date().toLocaleDateString("en-CA");
 
 const usageInsightsPlatform = document.getElementById(
   "usage-insights-platform",
@@ -634,6 +639,7 @@ function displayExerciseHistory() {
           cancelEditButton.hidden = false;
 
           document.getElementById("exercise-name").value = exercise.name;
+          exerciseDate.value = exercise.date.split("T")[0];
           document.getElementById("exercise-duration").value =
             exercise.duration;
           document.getElementById("exercise-intensity").value =
@@ -715,6 +721,7 @@ function displayFoodHistory() {
           foodCustomOccasion.hidden = !isCustom;
           foodCustomLabel.hidden = !isCustom;
           foodQuantity.value = food.quantity;
+          foodDateInput.value = new Date(food.date).toLocaleDateString("en-CA");
           foodTime.value = food.time;
           foodNotes.value = food.notes;
 
@@ -914,10 +921,12 @@ function updateDetoxCount() {
 
 // Event listeners
 exerciseButton.addEventListener("click", function () {
+  document.getElementById("exercise-status").textContent = "";
   navigateTo("exercise");
 });
 
 foodButton.addEventListener("click", function () {
+  document.getElementById("food-status").textContent = "";
   navigateTo("food");
 });
 
@@ -934,7 +943,7 @@ exerciseForm.addEventListener("submit", function (event) {
   const exercises = JSON.parse(localStorage.getItem("exercises")) || [];
 
   exercise.duration = Number(exercise.duration);
-  exercise.date = new Date().toISOString();
+  exercise.date = document.getElementById("exercise-date").value;
 
   if (editingIndex === null) {
     exercises.push(exercise);
@@ -952,6 +961,7 @@ exerciseForm.addEventListener("submit", function (event) {
     "Exercise saved successfully!";
 
   exerciseForm.reset();
+  exerciseDate.value = new Date().toLocaleDateString("en-CA");
 
   console.log("Exercise saved:", exercise);
 });
@@ -972,12 +982,7 @@ foodForm.addEventListener("submit", function (event) {
 
   const foodEntries = JSON.parse(localStorage.getItem("foodEntries")) || [];
 
-  const foodDate =
-    foodEditingIndex === null
-      ? new Date()
-      : new Date(foodEntries[foodEditingIndex].date);
-
-  foodDate.setHours(hours, minutes, 0, 0);
+  const foodDate = new Date(foodDateInput.value + "T" + food.time);
 
   food.date = foodDate.toISOString();
 
@@ -997,6 +1002,8 @@ foodForm.addEventListener("submit", function (event) {
     "Food entry saved successfully!";
 
   foodForm.reset();
+  foodDateInput.value = new Date().toLocaleDateString("en-CA");
+
   foodCustomOccasion.hidden = true;
   foodCustomLabel.hidden = true;
   foodTime.value = new Date().toTimeString().slice(0, 5);
@@ -1018,7 +1025,9 @@ foodCategory.addEventListener("change", function () {
 
 cancelEditButton.addEventListener("click", function () {
   editingIndex = null;
+
   exerciseForm.reset();
+  exerciseDate.value = new Date().toLocaleDateString("en-CA");
 
   document.getElementById("exercise-status").textContent = "";
 
@@ -1029,6 +1038,7 @@ cancelFoodEditButton.addEventListener("click", function () {
   foodEditingIndex = null;
 
   foodForm.reset();
+  foodDateInput.value = new Date().toLocaleDateString("en-CA");
 
   foodTime.value = new Date().toTimeString().slice(0, 5);
 
