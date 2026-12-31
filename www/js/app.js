@@ -1,5 +1,24 @@
 import { App } from "@capacitor/app";
 import { registerPlugin } from "@capacitor/core";
+import {
+  initializeDatabase,
+  getExercises,
+  addExercise,
+  updateExercise,
+  deleteExercise,
+  getFoodEntries,
+  addFoodEntry,
+  updateFoodEntry,
+  deleteFoodEntry,
+  getWellbeingRecords,
+  getWellbeingRecordForWeek,
+  addWellbeingRecord,
+  getDetoxPeriods,
+  getActiveDetoxPeriods,
+  startDetoxPeriod,
+  endDetoxPeriod,
+} from "./database.js";
+import { migrateLocalStorage } from "./migration.js";
 
 console.log("Tend application started");
 
@@ -171,12 +190,9 @@ Object.keys(platformApps).forEach((platformId) => {
 const UsageStats = registerPlugin("UsageStats");
 window.UsageStats = UsageStats;
 
-let editingIndex = null;
-let foodEditingIndex = null;
+let editingId = null;
+let foodEditingId = null;
 let selectedDetoxPlatform = null;
-let detoxRecords = JSON.parse(
-  localStorage.getItem("tend-detox-records") || "{}",
-);
 
 UsageStats.checkPermission()
   .then((result) => {
@@ -205,22 +221,6 @@ UsageStats.getAppUsage({
     console.error("Usage query failed:", error);
   });
 
-function saveDetoxRecords() {
-  localStorage.setItem("tend-detox-records", JSON.stringify(detoxRecords));
-  updateDetoxCount();
-}
-
-let wellbeingRecords = JSON.parse(
-  localStorage.getItem("tend-wellbeing-records") || "[]",
-);
-
-function saveWellbeingRecords() {
-  localStorage.setItem(
-    "tend-wellbeing-records",
-    JSON.stringify(wellbeingRecords),
-  );
-}
-
 function getWeekStart(date = new Date()) {
   const start = new Date(date);
   start.setHours(0, 0, 0, 0);
@@ -233,14 +233,14 @@ function getWeekStart(date = new Date()) {
   ].join("-");
 }
 
-function displayLastReflection() {
+async function displayLastReflection() {
   const currentWeek = getWeekStart();
 
-  const currentRecord = wellbeingRecords.find(
-    (record) => record.weekStart === currentWeek,
-  );
+  const [records, currentRecord] = await Promise.all([
+    getWellbeingRecords(),
+    getWellbeingRecordForWeek(currentWeek),
+  ]);
 
-  // Disable the form after this week's reflection is submitted.
   wellbeingForm
     .querySelectorAll("select, textarea, button")
     .forEach((field) => {
@@ -251,14 +251,9 @@ function displayLastReflection() {
     ? "You've already submitted this week's reflection."
     : "You haven't submitted this week's reflection yet.";
 
-  // Display previous reflections, newest first.
   wellbeingHistoryList.replaceChildren();
 
-  const sortedRecords = [...wellbeingRecords].sort(
-    (a, b) => b.savedAt - a.savedAt,
-  );
-
-  sortedRecords.forEach((record) => {
+  records.forEach((record) => {
     const entry = document.createElement("article");
     entry.className = "history-entry";
 
@@ -282,16 +277,11 @@ function displayLastReflection() {
   });
 }
 
-function updateDetoxPlatformView() {
-  const platformRecord = detoxRecords[selectedDetoxPlatform];
-
-  const activePeriod = platformRecord?.periods.find(function (period) {
-    return period.endedAt === null;
-  });
+async function updateDetoxPlatformView() {
+  const activePeriod = await getActiveDetoxPeriod(selectedDetoxPlatform);
 
   if (activePeriod) {
     const startDate = new Date(activePeriod.startedAt);
-
     const elapsed = Date.now() - startDate.getTime();
 
     const totalMinutes = Math.floor(elapsed / 60000);
@@ -318,23 +308,24 @@ function updateDetoxPlatformView() {
     startDetoxButton.hidden = false;
     breakDetoxButton.hidden = true;
   }
-  displayDetoxHistory();
+
+  await displayDetoxHistory();
 }
 
-function displayDetoxHistory() {
+async function displayDetoxHistory() {
   const historyList = document.getElementById("detox-history-list");
   historyList.replaceChildren();
 
-  const platformRecord = detoxRecords[selectedDetoxPlatform];
+  const periods = await getDetoxPeriods(selectedDetoxPlatform);
 
-  if (!platformRecord || platformRecord.periods.length === 0) {
+  if (periods.length === 0) {
     const message = document.createElement("p");
     message.textContent = "No detox history yet.";
     historyList.appendChild(message);
     return;
   }
 
-  platformRecord.periods.forEach(function (period) {
+  periods.forEach(function (period) {
     const entry = document.createElement("article");
     entry.className = "history-entry";
 
@@ -526,11 +517,11 @@ function navigateTo(screenName) {
 
   // Display history
   if (screenName === "exercise") {
-    displayExerciseHistory();
+    displayExerciseHistory().catch(console.error);
   }
 
   if (screenName === "food") {
-    displayFoodHistory();
+    displayFoodHistory().catch(console.error);
   }
 }
 
@@ -601,15 +592,15 @@ function addHistoryActions(recordItem, onEdit, onDelete, confirmMessage) {
   recordItem.appendChild(deleteButton);
 }
 
-function displayExerciseHistory() {
-  const exercises = JSON.parse(localStorage.getItem("exercises")) || [];
+async function displayExerciseHistory() {
+  const exercises = await getExercises();
   const exerciseList = document.getElementById("exercise-list");
 
   displayHistory(
     exercises,
     exerciseList,
     "No exercises recorded yet.",
-    function (exercise, index) {
+    function (exercise) {
       const exerciseItem = document.createElement("article");
 
       const exerciseName = document.createElement("h4");
@@ -619,12 +610,12 @@ function displayExerciseHistory() {
       exerciseDetails.textContent =
         exercise.duration + " minutes · " + exercise.intensity;
 
-      const exerciseDate = document.createElement("p");
-      exerciseDate.textContent = new Date(exercise.date).toLocaleString();
+      const exerciseDateElement = document.createElement("p");
+      exerciseDateElement.textContent = new Date(
+        exercise.date,
+      ).toLocaleString();
 
-      exerciseItem.appendChild(exerciseName);
-      exerciseItem.appendChild(exerciseDetails);
-      exerciseItem.appendChild(exerciseDate);
+      exerciseItem.append(exerciseName, exerciseDetails, exerciseDateElement);
 
       if (exercise.notes) {
         const exerciseNotes = document.createElement("p");
@@ -635,7 +626,7 @@ function displayExerciseHistory() {
       addHistoryActions(
         exerciseItem,
         function () {
-          editingIndex = index;
+          editingId = exercise.id;
           cancelEditButton.hidden = false;
 
           document.getElementById("exercise-name").value = exercise.name;
@@ -644,22 +635,20 @@ function displayExerciseHistory() {
             exercise.duration;
           document.getElementById("exercise-intensity").value =
             exercise.intensity;
-          document.getElementById("exercise-notes").value = exercise.notes;
+          document.getElementById("exercise-notes").value =
+            exercise.notes || "";
 
           document.getElementById("exercise-status").textContent =
             "Editing exercise...";
 
-          document.getElementById("exercise-form").scrollIntoView({
+          exerciseForm.scrollIntoView({
             behavior: "smooth",
             block: "start",
           });
         },
-        function () {
-          exercises.splice(index, 1);
-
-          localStorage.setItem("exercises", JSON.stringify(exercises));
-
-          displayExerciseHistory();
+        async function () {
+          await deleteExercise(exercise.id);
+          await displayExerciseHistory();
         },
         "Are you sure you want to delete this exercise?",
       );
@@ -671,8 +660,8 @@ function displayExerciseHistory() {
 
 foodTime.value = new Date().toTimeString().slice(0, 5);
 
-function displayFoodHistory() {
-  const foodEntries = JSON.parse(localStorage.getItem("foodEntries")) || [];
+async function displayFoodHistory() {
+  const foodEntries = await getFoodEntries();
   const foodList = document.getElementById("food-list");
 
   displayHistory(
@@ -693,12 +682,10 @@ function displayFoodHistory() {
 
       foodDetails.textContent = occasion + " · " + food.quantity;
 
-      const foodDate = document.createElement("p");
-      foodDate.textContent = new Date(food.date).toLocaleString();
+      const foodDateElement = document.createElement("p");
+      foodDateElement.textContent = new Date(food.date).toLocaleString();
 
-      foodItem.appendChild(foodName);
-      foodItem.appendChild(foodDetails);
-      foodItem.appendChild(foodDate);
+      foodItem.append(foodName, foodDetails, foodDateElement);
 
       if (food.notes) {
         const foodNotes = document.createElement("p");
@@ -709,7 +696,7 @@ function displayFoodHistory() {
       addHistoryActions(
         foodItem,
         function () {
-          foodEditingIndex = foodEntries.indexOf(food);
+          foodEditingId = food.id;
           cancelFoodEditButton.hidden = false;
 
           foodDescription.value = food.description;
@@ -717,13 +704,13 @@ function displayFoodHistory() {
           foodCustomOccasion.value = food.customOccasion || "";
 
           const isCustom = food.category === "custom";
-
           foodCustomOccasion.hidden = !isCustom;
           foodCustomLabel.hidden = !isCustom;
+
           foodQuantity.value = food.quantity;
           foodDateInput.value = new Date(food.date).toLocaleDateString("en-CA");
           foodTime.value = food.time;
-          foodNotes.value = food.notes;
+          foodNotes.value = food.notes || "";
 
           document.getElementById("food-status").textContent =
             "Editing food entry...";
@@ -733,17 +720,13 @@ function displayFoodHistory() {
             block: "start",
           });
         },
-        function () {
-          const index = foodEntries.indexOf(food);
-
-          foodEntries.splice(index, 1);
-
-          localStorage.setItem("foodEntries", JSON.stringify(foodEntries));
-
-          displayFoodHistory();
+        async function () {
+          await deleteFoodEntry(food.id);
+          await displayFoodHistory();
         },
         "Are you sure you want to delete this food entry?",
       );
+
       return foodItem;
     },
   );
@@ -900,23 +883,25 @@ async function updateInstalledPlatforms() {
   }
 }
 
-function updateDetoxCount() {
-  let activeCount = 0;
+async function updateDetoxCount() {
+  try {
+    const activePeriods = await getActiveDetoxPeriods();
 
-  document.querySelectorAll(".detox-platform").forEach((button) => {
-    const platformId = button.dataset.platform;
-    const record = detoxRecords[platformId];
+    const activePlatforms = new Set(
+      activePeriods.map((period) => period.platform),
+    );
 
-    const isActive = record?.periods?.some((period) => period.endedAt === null);
+    document.querySelectorAll(".detox-platform").forEach((button) => {
+      const isActive = activePlatforms.has(button.dataset.platform);
 
-    button.classList.toggle("active-detox", Boolean(isActive));
+      button.classList.toggle("active-detox", isActive);
+    });
 
-    if (isActive) {
-      activeCount++;
-    }
-  });
-
-  document.getElementById("wellbeing-detox-count").textContent = activeCount;
+    document.getElementById("wellbeing-detox-count").textContent =
+      activePlatforms.size;
+  } catch (error) {
+    console.error("Could not update detox count:", error);
+  }
 }
 
 // Event listeners
@@ -930,44 +915,53 @@ foodButton.addEventListener("click", function () {
   navigateTo("food");
 });
 
-exerciseForm.addEventListener("submit", function (event) {
+exerciseForm.addEventListener("submit", async function (event) {
   event.preventDefault();
 
   const exercise = {
     name: document.getElementById("exercise-name").value,
-    duration: document.getElementById("exercise-duration").value,
+    duration: Number(document.getElementById("exercise-duration").value),
     intensity: document.getElementById("exercise-intensity").value,
     notes: document.getElementById("exercise-notes").value,
+    date: exerciseDate.value,
   };
 
-  const exercises = JSON.parse(localStorage.getItem("exercises")) || [];
+  try {
+    if (editingId === null) {
+      await addExercise(exercise);
+    } else {
+      await updateExercise(editingId, exercise);
+    }
 
-  exercise.duration = Number(exercise.duration);
-  exercise.date = document.getElementById("exercise-date").value;
+    editingId = null;
 
-  if (editingIndex === null) {
-    exercises.push(exercise);
-  } else {
-    exercises[editingIndex] = exercise;
+    await displayExerciseHistory();
+
+    document.getElementById("exercise-status").textContent =
+      "Exercise saved successfully!";
+
+    exerciseForm.reset();
+    exerciseDate.value = new Date().toLocaleDateString("en-CA");
+    cancelEditButton.hidden = true;
+
+    console.log("Exercise saved:", exercise);
+  } catch (error) {
+    console.error("Could not save exercise:", error);
+    document.getElementById("exercise-status").textContent =
+      "Could not save exercise. Please try again.";
   }
-
-  localStorage.setItem("exercises", JSON.stringify(exercises));
-
-  editingIndex = null;
-
-  displayExerciseHistory();
-
-  document.getElementById("exercise-status").textContent =
-    "Exercise saved successfully!";
-
-  exerciseForm.reset();
-  exerciseDate.value = new Date().toLocaleDateString("en-CA");
-
-  console.log("Exercise saved:", exercise);
 });
 
-foodForm.addEventListener("submit", function (event) {
+foodForm.addEventListener("submit", async function (event) {
   event.preventDefault();
+
+  const foodDate = new Date(foodDateInput.value + "T" + foodTime.value);
+
+  if (Number.isNaN(foodDate.getTime())) {
+    document.getElementById("food-status").textContent =
+      "Please enter a valid date and time.";
+    return;
+  }
 
   const food = {
     description: foodDescription.value,
@@ -976,40 +970,37 @@ foodForm.addEventListener("submit", function (event) {
     time: foodTime.value,
     notes: foodNotes.value,
     customOccasion: foodCustomOccasion.value.trim(),
+    date: foodDate.toISOString(),
   };
 
-  const [hours, minutes] = food.time.split(":").map(Number);
+  try {
+    if (foodEditingId === null) {
+      await addFoodEntry(food);
+    } else {
+      await updateFoodEntry(foodEditingId, food);
+    }
 
-  const foodEntries = JSON.parse(localStorage.getItem("foodEntries")) || [];
+    foodEditingId = null;
 
-  const foodDate = new Date(foodDateInput.value + "T" + food.time);
+    await displayFoodHistory();
 
-  food.date = foodDate.toISOString();
+    document.getElementById("food-status").textContent =
+      "Food entry saved successfully!";
 
-  if (foodEditingIndex === null) {
-    foodEntries.push(food);
-  } else {
-    foodEntries[foodEditingIndex] = food;
+    foodForm.reset();
+    foodDateInput.value = new Date().toLocaleDateString("en-CA");
+
+    foodCustomOccasion.hidden = true;
+    foodCustomLabel.hidden = true;
+    foodTime.value = new Date().toTimeString().slice(0, 5);
+    cancelFoodEditButton.hidden = true;
+
+    console.log("Food saved:", food);
+  } catch (error) {
+    console.error("Could not save food entry:", error);
+    document.getElementById("food-status").textContent =
+      "Could not save food entry. Please try again.";
   }
-
-  foodEditingIndex = null;
-
-  localStorage.setItem("foodEntries", JSON.stringify(foodEntries));
-
-  displayFoodHistory();
-
-  document.getElementById("food-status").textContent =
-    "Food entry saved successfully!";
-
-  foodForm.reset();
-  foodDateInput.value = new Date().toLocaleDateString("en-CA");
-
-  foodCustomOccasion.hidden = true;
-  foodCustomLabel.hidden = true;
-  foodTime.value = new Date().toTimeString().slice(0, 5);
-  cancelFoodEditButton.hidden = true;
-
-  console.log("Food saved:", food);
 });
 
 foodCategory.addEventListener("change", function () {
@@ -1024,7 +1015,7 @@ foodCategory.addEventListener("change", function () {
 });
 
 cancelEditButton.addEventListener("click", function () {
-  editingIndex = null;
+  editingId = null;
 
   exerciseForm.reset();
   exerciseDate.value = new Date().toLocaleDateString("en-CA");
@@ -1035,7 +1026,7 @@ cancelEditButton.addEventListener("click", function () {
 });
 
 cancelFoodEditButton.addEventListener("click", function () {
-  foodEditingIndex = null;
+  foodEditingId = null;
 
   foodForm.reset();
   foodDateInput.value = new Date().toLocaleDateString("en-CA");
@@ -1078,89 +1069,88 @@ usageInsightsPlatform.addEventListener("change", function () {
 });
 
 detoxPlatformButtons.forEach(function (button) {
-  button.addEventListener("click", function () {
+  button.addEventListener("click", async function () {
     selectedDetoxPlatform = button.dataset.platform;
 
     detoxPlatformName.textContent = button.textContent;
     detoxPlatformsSection.hidden = true;
     detoxPersonalHabitsSection.hidden = true;
     detoxPlatformDetail.hidden = false;
+
     window.scrollTo(0, 0);
     document.getElementById("digital-wellbeing").hidden = true;
-    updateDetoxPlatformView();
+
+    try {
+      await updateDetoxPlatformView();
+    } catch (error) {
+      console.error("Could not load detox platform:", error);
+    }
   });
 });
 
-const startDetoxButton = document.getElementById("start-detox");
-
-wellbeingForm.addEventListener("submit", function (event) {
+wellbeingForm.addEventListener("submit", async function (event) {
   event.preventDefault();
 
   const rating = Number(wellbeingRating.value);
   const note = wellbeingNote.value.trim();
   const weekStart = getWeekStart();
 
-  const alreadySubmitted = wellbeingRecords.some(
-    (record) => record.weekStart === weekStart,
-  );
+  if (!rating) return;
 
-  if (alreadySubmitted || !rating) return;
+  try {
+    const existingRecord = await getWellbeingRecordForWeek(weekStart);
 
-  wellbeingRecords.push({
-    weekStart,
-    rating,
-    note,
-    savedAt: Date.now(),
-  });
+    if (existingRecord) {
+      await displayLastReflection();
+      return;
+    }
 
-  saveWellbeingRecords();
-  wellbeingForm.reset();
-  displayLastReflection();
+    await addWellbeingRecord({
+      weekStart,
+      rating,
+      note,
+      savedAt: Date.now(),
+    });
+
+    wellbeingForm.reset();
+    await displayLastReflection();
+  } catch (error) {
+    console.error("Could not save wellbeing reflection:", error);
+    wellbeingLastRating.textContent =
+      "Could not save your reflection. Please try again.";
+  }
 });
 
-startDetoxButton.addEventListener("click", function () {
-  if (!detoxRecords[selectedDetoxPlatform]) {
-    detoxRecords[selectedDetoxPlatform] = {
-      periods: [],
-    };
+startDetoxButton.addEventListener("click", async function () {
+  try {
+    const result = await startDetoxPeriod(
+      selectedDetoxPlatform,
+      new Date().toISOString(),
+    );
+
+    if (result === false) {
+      return;
+    }
+
+    await updateDetoxPlatformView();
+    await updateDetoxCount();
+  } catch (error) {
+    console.error("Could not start detox:", error);
   }
+});
 
-  const periods = detoxRecords[selectedDetoxPlatform].periods;
+breakDetoxForm.addEventListener("submit", async function (event) {
+  event.preventDefault();
 
-  const activePeriod = periods.find(function (period) {
-    return period.endedAt === null;
-  });
+  const selectedOption = breakDetoxForm.querySelector(
+    'input[name="break-time"]:checked',
+  );
 
-  if (activePeriod) {
+  if (!selectedOption) {
     return;
   }
 
-  periods.push({
-    startedAt: new Date().toISOString(),
-    endedAt: null,
-  });
-
-  saveDetoxRecords();
-  updateDetoxPlatformView();
-});
-
-breakDetoxButton.addEventListener("click", function () {
-  breakDetoxForm.hidden = false;
-  breakDetoxButton.hidden = true;
-});
-
-breakDetoxForm.addEventListener("change", function (event) {
-  if (event.target.name === "break-time") {
-    breakCustomTime.hidden = event.target.value !== "custom";
-  }
-});
-
-breakDetoxForm.addEventListener("submit", function (event) {
-  event.preventDefault();
-
-  const selectedTime = breakDetoxForm.querySelector(
-    'input[name="break-time"]:checked',
-  ).value;
+  const selectedTime = selectedOption.value;
 
   let endedAt;
 
@@ -1185,31 +1175,33 @@ breakDetoxForm.addEventListener("submit", function (event) {
     }
   }
 
-  const periods = detoxRecords[selectedDetoxPlatform].periods;
+  try {
+    const activePeriod = await getActiveDetoxPeriod(selectedDetoxPlatform);
 
-  const activePeriod = periods.find(function (period) {
-    return period.endedAt === null;
-  });
+    if (!activePeriod) {
+      return;
+    }
 
-  if (!activePeriod) {
-    return;
+    if (endedAt < new Date(activePeriod.startedAt)) {
+      alert("The break cannot be before the detox started.");
+      return;
+    }
+
+    await endDetoxPeriod(
+      activePeriod.id,
+      endedAt.toISOString(),
+      breakDescription.value.trim(),
+    );
+
+    breakDetoxForm.reset();
+    breakCustomTime.hidden = true;
+    breakDetoxForm.hidden = true;
+
+    await updateDetoxPlatformView();
+    await updateDetoxCount();
+  } catch (error) {
+    console.error("Could not end detox:", error);
   }
-
-  if (endedAt < new Date(activePeriod.startedAt)) {
-    alert("The break cannot be before the detox started.");
-    return;
-  }
-
-  activePeriod.endedAt = endedAt.toISOString();
-  activePeriod.description = breakDescription.value.trim();
-
-  saveDetoxRecords();
-
-  breakDetoxForm.reset();
-  breakCustomTime.hidden = true;
-  breakDetoxForm.hidden = true;
-
-  updateDetoxPlatformView();
 });
 
 cancelBreakButton.addEventListener("click", function () {
@@ -1235,5 +1227,16 @@ App.addListener("backButton", function () {
   }
 });
 
-displayLastReflection();
-updateDetoxCount();
+async function startApp() {
+  try {
+    await initializeDatabase();
+    await migrateLocalStorage();
+
+    await displayLastReflection();
+    await updateDetoxCount();
+  } catch (error) {
+    console.error("Tend failed to initialize:", error);
+  }
+}
+
+startApp();
