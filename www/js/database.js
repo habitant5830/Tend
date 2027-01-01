@@ -91,12 +91,23 @@ async function createTables() {
   );
 `);
 
+  await db.execute(`
+  CREATE TABLE IF NOT EXISTS daily_notes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    date_time TEXT NOT NULL
+  );
+
+`);
+
   console.log("App metadata table created.");
   console.log("Exercises table created.");
   console.log("Food entries table created.");
   console.log("Wellbeing records table created.");
   console.log("Detox periods table created.");
   console.log("Detox usage table created.");
+  console.log("Daily notes table created.");
 }
 
 export function getDatabase() {
@@ -380,4 +391,25 @@ export async function getActiveDetoxPeriod(platform) {
     endedAt: period.ended_at,
     description: period.description,
   };
+}
+
+// DAILY NOTES
+export async function getDailyNotes() {
+  const db = getDatabase();
+
+  const result = await db.query(
+    "SELECT * FROM daily_notes ORDER BY date_time DESC;",
+  );
+
+  return result.values || [];
+}
+
+export async function addDailyNote(note) {
+  const db = getDatabase();
+
+  return db.run(
+    `INSERT INTO daily_notes (title, content, date_time)
+     VALUES (?, ?, ?);`,
+    [note.title, note.content, note.dateTime],
+  );
 }

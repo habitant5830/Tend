@@ -161,6 +161,42 @@
           </section>
         </section>
 
+        <section id="daily-notes-screen" hidden>
+          <h2>Daily Notes</h2>
+          <p>Keep a record of your thoughts.</p>
+
+          <form id="daily-note-form">
+            <label for="daily-note-date">Date and time</label>
+            <input type="datetime-local" id="daily-note-date" required />
+
+            <label for="daily-note-title">Title</label>
+            <input
+              type="text"
+              id="daily-note-title"
+              placeholder="Give your note a title"
+              required
+            />
+
+            <label for="daily-note-content">Content</label>
+            <textarea
+              id="daily-note-content"
+              placeholder="Write your thoughts..."
+              required
+            ></textarea>
+
+            <button type="submit">Save Note</button>
+
+            <p id="daily-note-status" role="status" aria-live="polite"></p>
+          </form>
+
+          <section id="daily-notes-history">
+            <h3>Saved Notes</h3>
+            <div id="daily-notes-list">
+              <p>No notes yet.</p>
+            </div>
+          </section>
+        </section>
+
         <section id="digital-detox-screen" hidden>
           <section id="digital-wellbeing">
             <h2>Digital Wellbeing</h2>
@@ -518,7 +554,7 @@
 
           <p>A simple, private and offline-first personal health tracker.</p>
 
-          <p>Version 0.1.0</p>
+          <p id="app-version">Loading version...</p>
 
           <button type="button" id="check-updates">Check for updates</button>
 

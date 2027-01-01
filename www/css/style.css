@@ -284,7 +284,8 @@ textarea:disabled {
 #exercise-form,
 #food-form,
 #wellbeing-form,
-#break-detox-form {
+#break-detox-form,
+#daily-note-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-medium);
@@ -295,14 +296,16 @@ textarea:disabled {
 #food-form label,
 #wellbeing-form label,
 #break-detox-form label,
-#usage-insights-screen label {
+#usage-insights-screen label,
+#daily-note-form label {
   font-size: 15px;
   font-weight: 600;
   color: var(--color-text);
 }
 
 #exercise-form button,
-#food-form button {
+#food-form button,
+#daily-note-form button {
   min-height: var(--control-height);
   padding: 15px;
   border-radius: var(--button-radius);
@@ -310,7 +313,8 @@ textarea:disabled {
 }
 
 #exercise-form textarea,
-#food-form textarea {
+#food-form textarea,
+#daily-note-form textarea {
   min-height: 100px;
 }
 
@@ -319,6 +323,15 @@ textarea:disabled {
   font-size: var(--font-small);
   font-weight: 600;
   text-align: center;
+}
+
+#daily-notes-screen {
+  text-align: left;
+}
+
+#daily-notes-list .history-entry p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* History */

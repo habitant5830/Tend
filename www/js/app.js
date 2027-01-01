@@ -14,9 +14,12 @@ import {
   getWellbeingRecordForWeek,
   addWellbeingRecord,
   getDetoxPeriods,
-  getActiveDetoxPeriods,
   startDetoxPeriod,
   endDetoxPeriod,
+  getActiveDetoxPeriods,
+  getActiveDetoxPeriod,
+  getDailyNotes,
+  addDailyNote,
 } from "./database.js";
 import { migrateLocalStorage } from "./migration.js";
 
@@ -30,6 +33,7 @@ const screens = {
   about: document.getElementById("about-screen"),
   weeklyReflection: document.getElementById("weekly-reflection-screen"),
   usageInsights: document.getElementById("usage-insights-screen"),
+  dailyNotes: document.getElementById("daily-notes-screen"),
 };
 const exerciseButton = document.getElementById("exercise");
 const exerciseForm = document.getElementById("exercise-form");
@@ -73,6 +77,21 @@ const openWeeklyReflectionButton = document.getElementById(
 const wellbeingHistoryList = document.getElementById("wellbeing-history-list");
 const exerciseDate = document.getElementById("exercise-date");
 const foodDateInput = document.getElementById("food-date");
+const startDetoxButton = document.getElementById("start-detox");
+const appVersion = document.getElementById("app-version");
+const notesButton = document.getElementById("notes");
+const dailyNoteForm = document.getElementById("daily-note-form");
+const dailyNoteDate = document.getElementById("daily-note-date");
+const dailyNoteTitle = document.getElementById("daily-note-title");
+const dailyNoteContent = document.getElementById("daily-note-content");
+const dailyNotesList = document.getElementById("daily-notes-list");
+const dailyNoteStatus = document.getElementById("daily-note-status");
+
+let editingId = null;
+let foodEditingId = null;
+let selectedDetoxPlatform = null;
+let detoxTimer = null;
+let installedPlatforms = new Set();
 
 // Platform supported applications
 const platformApps = {
@@ -171,6 +190,7 @@ const platformApps = {
 
 exerciseDate.value = new Date().toLocaleDateString("en-CA");
 foodDateInput.value = new Date().toLocaleDateString("en-CA");
+dailyNoteDate.value = getLocalDateTimeValue();
 
 const usageInsightsPlatform = document.getElementById(
   "usage-insights-platform",
@@ -189,10 +209,6 @@ Object.keys(platformApps).forEach((platformId) => {
 
 const UsageStats = registerPlugin("UsageStats");
 window.UsageStats = UsageStats;
-
-let editingId = null;
-let foodEditingId = null;
-let selectedDetoxPlatform = null;
 
 UsageStats.checkPermission()
   .then((result) => {
@@ -278,37 +294,58 @@ async function displayLastReflection() {
 }
 
 async function updateDetoxPlatformView() {
-  const activePeriod = await getActiveDetoxPeriod(selectedDetoxPlatform);
-
-  if (activePeriod) {
-    const startDate = new Date(activePeriod.startedAt);
-    const elapsed = Date.now() - startDate.getTime();
-
-    const totalMinutes = Math.floor(elapsed / 60000);
-    const days = Math.floor(totalMinutes / 1440);
-    const hours = Math.floor((totalMinutes % 1440) / 60);
-    const minutes = totalMinutes % 60;
-
-    detoxPlatformStatus.textContent =
-      "Detoxing since " +
-      startDate.toLocaleString() +
-      " (" +
-      days +
-      "d " +
-      hours +
-      "h " +
-      minutes +
-      "m)";
-
-    startDetoxButton.hidden = true;
-    breakDetoxButton.hidden = false;
-  } else {
-    detoxPlatformStatus.textContent = "Not currently detoxing.";
-
-    startDetoxButton.hidden = false;
-    breakDetoxButton.hidden = true;
+  if (detoxTimer !== null) {
+    clearInterval(detoxTimer);
+    detoxTimer = null;
   }
 
+  const isInstalled = installedPlatforms.has(selectedDetoxPlatform);
+
+  if (!isInstalled) {
+    detoxPlatformStatus.textContent = "App is not installed.";
+
+    startDetoxButton.hidden = true;
+    breakDetoxButton.hidden = true;
+  } else {
+    const activePeriod = await getActiveDetoxPeriod(selectedDetoxPlatform);
+
+    if (activePeriod) {
+      const startDate = new Date(activePeriod.startedAt);
+
+      function updateElapsedTime() {
+        const elapsed = Math.floor((Date.now() - startDate.getTime()) / 1000);
+
+        const days = Math.floor(elapsed / 86400);
+        const hours = Math.floor((elapsed % 86400) / 3600);
+        const minutes = Math.floor((elapsed % 3600) / 60);
+        const seconds = elapsed % 60;
+
+        detoxPlatformStatus.textContent =
+          "Detoxing since " +
+          startDate.toLocaleString() +
+          " (" +
+          days +
+          "d " +
+          hours +
+          "h " +
+          minutes +
+          "m " +
+          seconds +
+          "s)";
+      }
+
+      updateElapsedTime();
+      detoxTimer = setInterval(updateElapsedTime, 1000);
+
+      startDetoxButton.hidden = true;
+      breakDetoxButton.hidden = false;
+    } else {
+      detoxPlatformStatus.textContent = "Not currently detoxing.";
+
+      startDetoxButton.hidden = false;
+      breakDetoxButton.hidden = true;
+    }
+  }
   await displayDetoxHistory();
 }
 
@@ -523,11 +560,19 @@ function navigateTo(screenName) {
   if (screenName === "food") {
     displayFoodHistory().catch(console.error);
   }
+
+  if (screenName === "dailyNotes") {
+    displayDailyNotes().catch(console.error);
+  }
 }
 
 // Universal back button
 function goBack() {
   if (!detoxPlatformDetail.hidden) {
+    if (detoxTimer !== null) {
+      clearInterval(detoxTimer);
+      detoxTimer = null;
+    }
     detoxPlatformDetail.hidden = true;
     detoxPlatformsSection.hidden = false;
     detoxPersonalHabitsSection.hidden = false;
@@ -732,6 +777,42 @@ async function displayFoodHistory() {
   );
 }
 
+async function displayDailyNotes() {
+  const notes = await getDailyNotes();
+
+  dailyNotesList.replaceChildren();
+
+  if (notes.length === 0) {
+    const message = document.createElement("p");
+    message.textContent = "No notes yet.";
+    dailyNotesList.appendChild(message);
+    return;
+  }
+
+  notes.forEach(function (note) {
+    const entry = document.createElement("article");
+    entry.classList.add("history-entry");
+
+    const title = document.createElement("h4");
+    title.textContent = note.title;
+
+    const date = document.createElement("p");
+    date.textContent = new Date(note.date_time).toLocaleString();
+
+    const content = document.createElement("p");
+    content.textContent = note.content;
+
+    entry.append(title, date, content);
+    dailyNotesList.appendChild(entry);
+  });
+}
+
+function getLocalDateTimeValue(date = new Date()) {
+  const offset = date.getTimezoneOffset() * 60000;
+
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
 function compareVersions(latest, installed) {
   const latestParts = latest.split(".").map(Number);
   const installedParts = installed.split(".").map(Number);
@@ -856,6 +937,8 @@ async function updateInstalledPlatforms() {
     document.getElementById("wellbeing-installed-count").textContent =
       installedCount;
 
+    installedPlatforms.clear();
+
     document.querySelectorAll(".detox-platform").forEach((button) => {
       const platformId = button.dataset.platform;
       const packages = platformApps[platformId];
@@ -877,6 +960,12 @@ async function updateInstalledPlatforms() {
       button.textContent = isInstalled
         ? platformName
         : platformName + " (Uninstalled)";
+
+      if (isInstalled) {
+        installedPlatforms.add(platformId);
+      } else {
+        installedPlatforms.delete(platformId);
+      }
     });
   } catch (error) {
     console.error("Could not detect installed apps:", error);
@@ -901,6 +990,16 @@ async function updateDetoxCount() {
       activePlatforms.size;
   } catch (error) {
     console.error("Could not update detox count:", error);
+  }
+}
+
+async function displayAppVersion() {
+  try {
+    const info = await App.getInfo();
+    appVersion.textContent = `Version ${info.version}`;
+  } catch (error) {
+    console.error("Could not retrieve app version:", error);
+    appVersion.textContent = "Version unavailable";
   }
 }
 
@@ -1045,6 +1144,48 @@ digitalDetoxButton.addEventListener("click", function () {
 
 openWeeklyReflectionButton.addEventListener("click", function () {
   navigateTo("weeklyReflection");
+});
+
+notesButton.addEventListener("click", function () {
+  navigateTo("dailyNotes");
+});
+
+dailyNoteForm.addEventListener("submit", async function (event) {
+  event.preventDefault();
+
+  const title = dailyNoteTitle.value.trim();
+  const content = dailyNoteContent.value.trim();
+  const dateTime = dailyNoteDate.value;
+
+  if (!title || !content || !dateTime) {
+    dailyNoteStatus.textContent = "Please complete all fields.";
+    return;
+  }
+
+  const parsedDate = new Date(dateTime);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    dailyNoteStatus.textContent = "Please enter a valid date and time.";
+    return;
+  }
+
+  try {
+    await addDailyNote({
+      title: title,
+      content: content,
+      dateTime: parsedDate.toISOString(),
+    });
+
+    dailyNoteForm.reset();
+    dailyNoteDate.value = getLocalDateTimeValue();
+
+    dailyNoteStatus.textContent = "Note saved successfully.";
+
+    await displayDailyNotes();
+  } catch (error) {
+    console.error("Could not save daily note:", error);
+    dailyNoteStatus.textContent = "Could not save note.";
+  }
 });
 
 document
@@ -1204,6 +1345,19 @@ breakDetoxForm.addEventListener("submit", async function (event) {
   }
 });
 
+breakDetoxButton.addEventListener("click", function () {
+  breakDetoxButton.hidden = true;
+  breakDetoxForm.hidden = false;
+});
+
+breakDetoxForm
+  .querySelectorAll('input[name="break-time"]')
+  .forEach(function (radio) {
+    radio.addEventListener("change", function () {
+      breakCustomTime.hidden = radio.value !== "custom";
+    });
+  });
+
 cancelBreakButton.addEventListener("click", function () {
   breakDetoxForm.reset();
   breakCustomTime.hidden = true;
@@ -1240,3 +1394,4 @@ async function startApp() {
 }
 
 startApp();
+displayAppVersion();

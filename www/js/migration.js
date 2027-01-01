@@ -35,7 +35,7 @@ export async function migrateLocalStorage() {
 
   if (await isMigrationComplete()) {
     console.log("LocalStorage migration already completed.");
-    return result.values?.some((row) => row.value === "completed") ?? false;
+    return true;
   }
 
   console.log("Starting localStorage migration.");
